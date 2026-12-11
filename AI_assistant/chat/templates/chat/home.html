@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Assistant</title>
+    <style>
+        :root {
+            --primary: #6a11cb;
+            --primary-2: #2575fc;
+            --accent: #ff6b6b;
+            --bg-1: #f0f4ff;
+            --bg-2: #fdf2f8;
+            --text: #1f2937;
+            --muted: #6b7280;
+            --card: #ffffff;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+            color: var(--text);
+            background:
+                radial-gradient(1200px 600px at 10% -10%, #c7d2fe 0%, transparent 60%),
+                radial-gradient(1000px 500px at 100% 0%, #fbcfe8 0%, transparent 55%),
+                linear-gradient(135deg, var(--bg-1) 0%, var(--bg-2) 100%);
+            display: flex;
+            justify-content: center;
+            padding: 32px 16px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 760px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        .header h1 {
+            font-size: 1.9rem;
+            font-weight: 700;
+            margin: 0 0 8px;
+            background: linear-gradient(90deg, var(--primary), var(--primary-2), var(--accent));
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header p {
+            margin: 0;
+            color: var(--muted);
+            font-size: 1rem;
+        }
+
+        .chat-card {
+            background: var(--card);
+            border-radius: 24px;
+            box-shadow: 0 20px 45px -15px rgba(37, 99, 235, 0.25), 0 8px 20px -10px rgba(106, 17, 203, 0.2);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            min-height: 480px;
+        }
+
+        #chat {
+            padding: 20px;
+            overflow-y: auto;
+            flex: 1;
+            max-height: 55vh;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            background: linear-gradient(180deg, #ffffff 0%, #f8faff 100%);
+        }
+
+        .msg {
+            max-width: 80%;
+            padding: 12px 16px;
+            border-radius: 18px;
+            font-size: 0.95rem;
+            line-height: 1.45;
+            word-wrap: break-word;
+            animation: pop 0.2s ease;
+        }
+
+        @keyframes pop {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .msg.user {
+            align-self: flex-end;
+            background: linear-gradient(135deg, var(--primary), var(--primary-2));
+            color: #fff;
+            border-bottom-right-radius: 6px;
+        }
+
+        .msg.bot {
+            align-self: flex-start;
+            background: #eef2ff;
+            color: var(--text);
+            border-bottom-left-radius: 6px;
+        }
+
+        .msg.bot.error {
+            background: #ffe4e6;
+            color: #9f1239;
+        }
+
+        .composer {
+            display: flex;
+            gap: 10px;
+            padding: 16px;
+            border-top: 1px solid #eef2ff;
+            background: #fff;
+            align-items: flex-end;
+        }
+
+        .composer textarea {
+            flex: 1;
+            resize: none;
+            border: 2px solid #e5e7eb;
+            border-radius: 16px;
+            padding: 12px 16px;
+            font-size: 0.95rem;
+            font-family: inherit;
+            line-height: 1.4;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            max-height: 160px;
+            overflow-y: auto;
+        }
+
+        .composer textarea:focus {
+            border-color: var(--primary-2);
+            box-shadow: 0 0 0 4px rgba(37, 117, 252, 0.15);
+        }
+
+        .composer button {
+            border: none;
+            cursor: pointer;
+            padding: 12px 22px;
+            border-radius: 16px;
+            font-weight: 600;
+            font-size: 0.95rem;
+            color: #fff;
+            background: linear-gradient(135deg, var(--primary), var(--primary-2));
+            box-shadow: 0 8px 18px -6px rgba(37, 117, 252, 0.6);
+            transition: transform 0.15s, box-shadow 0.2s;
+            white-space: nowrap;
+        }
+
+        .composer button:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 12px 22px -8px rgba(106, 17, 203, 0.6);
+        }
+
+        .composer button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        @media (max-width: 520px) {
+            .header h1 { font-size: 1.4rem; }
+            #chat { max-height: 50vh; }
+            .msg { max-width: 90%; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>{{ welcome }}</h1>
+            <p>Напишите сообщение — я на связи ✨</p>
+        </header>
+
+        <div class="chat-card">
+            <div id="chat"></div>
+
+            <div class="composer">
+                <textarea id="msg" rows="1" placeholder="Введите сообщение..."></textarea>
+                <button id="send-btn" onclick="send()">Отправить</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const ta = document.getElementById('msg');
+        const chat = document.getElementById('chat');
+        const btn = document.getElementById('send-btn');
+
+        // Автоувеличение высоты textarea по мере набора
+        function autoGrow() {
+            ta.style.height = 'auto';
+            ta.style.height = Math.min(ta.scrollHeight, 160) + 'px';
+        }
+        ta.addEventListener('input', autoGrow);
+        autoGrow();
+
+        // Отправка по Enter, перенос по Shift+Enter
+        ta.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                send();
+            }
+        });
+
+        function addMsg(text, cls) {
+            const div = document.createElement('div');
+            div.className = 'msg ' + cls;
+            div.textContent = text; // безопасно, без HTML-инъекций
+            chat.appendChild(div);
+            chat.scrollTop = chat.scrollHeight;
+        }
+
+        async function send() {
+            const text = ta.value.trim();
+            if (!text) return;
+
+            addMsg(text, 'user');
+            ta.value = '';
+            autoGrow();
+            btn.disabled = true;
+
+            try {
+                const resp = await fetch('/api/chat/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': getCookie('csrftoken')
+                    },
+                    body: JSON.stringify({ message: text })
+                });
+                const data = await resp.json();
+                if (data.reply) {
+                    addMsg(data.reply, 'bot');
+                } else {
+                    addMsg(data.error || 'Неизвестная ошибка', 'bot error');
+                }
+            } catch (err) {
+                addMsg('Сетевая ошибка: ' + err.message, 'bot error');
+            } finally {
+                btn.disabled = false;
+                ta.focus();
+            }
+        }
+
+        // CSRF-cookie (нужен, т.к. DRF SessionAuthentication)
+        function getCookie(name) {
+            const m = document.cookie.match(new RegExp('(^|; )' + name + '=([^;]*)'));
+            return m ? decodeURIComponent(m[2]) : null;
+        }
+    </script>
+</body>
+</html>

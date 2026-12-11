@@ -1,0 +1,71 @@
+# docker-compose.yml
+services:
+  db:
+    # Официальный образ, всегда доступен на Docker Hub
+    image: pgvector/pgvector:pg16
+    container_name: ai_assistant_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ai_assistant_db
+      POSTGRES_USER: ai_user
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ai_user -d ai_assistant_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ai_net
+
+  embed:
+    # Используем ваш образ с Docker Hub
+    image: cubinez85/ai-assisnant:ai_assistant-embed-latest
+    container_name: ai_assistant_embed
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8096/v1/models"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    networks:
+      - ai_net
+
+  web:
+    # Используем ваш образ с Docker Hub
+    image: cubinez85/ai-assisnant:ai_assistant-web-latest
+    container_name: ai_assistant_web
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8095:8000"
+    environment:
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_NAME: ai_assistant_db
+      DB_USER: ai_user
+      DB_PASSWORD: ${DB_PASSWORD}
+      SECRET_KEY: ${SECRET_KEY}
+      DEBUG: "False"
+      ALLOWED_HOSTS: "ai-assistant.cubinez.ru,localhost,127.0.0.1"
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY}
+      DEEPSEEK_API_URL: ${DEEPSEEK_API_URL:-https://api.deepseek.com/v1/chat/completions}
+      EMBEDDING_SERVICE_URL: http://embed:8096/v1/embeddings
+    volumes:
+      # Монтируем папку со статикой с хоста, чтобы Nginx мог её раздавать
+      - ./staticfiles:/app/staticfiles
+    depends_on:
+      db:
+        condition: service_healthy
+      embed:
+        condition: service_healthy
+    networks:
+      - ai_net
+
+volumes:
+  postgres_data:
+
+networks:
+  ai_net:
+    driver: bridge
