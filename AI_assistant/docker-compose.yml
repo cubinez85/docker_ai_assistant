@@ -21,7 +21,7 @@ services:
 
   embed:
     # Используем ваш образ с Docker Hub
-    image: cubinez85/ai-assisnant:ai_assistant-embed-latest
+    image: cubinez85/ai-assistant:ai_assistant-embed-latest
     container_name: ai_assistant_embed
     restart: unless-stopped
     healthcheck:
@@ -35,7 +35,7 @@ services:
 
   web:
     # Используем ваш образ с Docker Hub
-    image: cubinez85/ai-assisnant:ai_assistant-web-latest
+    image: cubinez85/ai-assistant:ai_assistant-web-latest
     container_name: ai_assistant_web
     restart: unless-stopped
     ports:
